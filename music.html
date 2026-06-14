@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Music Generator</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.container{
+    width:90%;
+    max-width:900px;
+    background:#1e293b;
+    padding:30px;
+    border-radius:20px;
+    text-align:center;
+    box-shadow:0 0 20px #00ffff50;
+}
+
+h1{
+    color:#00ffff;
+    margin-bottom:20px;
+}
+
+.controls{
+    display:flex;
+    justify-content:center;
+    gap:15px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+select,button{
+    padding:12px 18px;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+}
+
+button{
+    cursor:pointer;
+    background:#00ffff;
+    color:black;
+    font-weight:bold;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+canvas{
+    width:100%;
+    height:180px;
+    background:black;
+    border-radius:10px;
+    margin-top:20px;
+}
+
+#notes{
+    margin-top:20px;
+    color:#00ffff;
+    font-size:18px;
+    min-height:40px;
+}
+
+.piano{
+    display:flex;
+    justify-content:center;
+    margin-top:25px;
+}
+
+.key{
+    width:50px;
+    height:180px;
+    background:white;
+    border:1px solid #000;
+    margin:1px;
+    color:black;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    padding-bottom:10px;
+    cursor:pointer;
+}
+
+.key:hover{
+    background:#00ffff;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎵 AI Music Generator</h1>
+
+    <div class="controls">
+        <select id="genre">
+            <option>Classical</option>
+            <option>Jazz</option>
+            <option>Pop</option>
+        </select>
+
+        <button onclick="generateMusic()">Generate Melody</button>
+        <button onclick="playMelody()">Play</button>
+    </div>
+
+    <div id="notes">Generated Notes Will Appear Here</div>
+
+    <canvas id="visualizer"></canvas>
+
+    <div class="piano">
+        <div class="key" onclick="playNote(261.63)">C</div>
+        <div class="key" onclick="playNote(293.66)">D</div>
+        <div class="key" onclick="playNote(329.63)">E</div>
+        <div class="key" onclick="playNote(349.23)">F</div>
+        <div class="key" onclick="playNote(392.00)">G</div>
+        <div class="key" onclick="playNote(440.00)">A</div>
+        <div class="key" onclick="playNote(493.88)">B</div>
+    </div>
+</div>
+
+<script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+let melody=[];
+
+const genres = {
+    Classical:[261.63,293.66,329.63,349.23,392,440,493.88],
+    Jazz:[261.63,311.13,349.23,392,466.16],
+    Pop:[261.63,329.63,392,440]
+};
+
+function generateMusic(){
+
+    const genre=document.getElementById("genre").value;
+    const notes=genres[genre];
+
+    melody=[];
+
+    for(let i=0;i<12;i++){
+        melody.push(notes[Math.floor(Math.random()*notes.length)]);
+    }
+
+    document.getElementById("notes").innerHTML=
+    "Generated Melody:<br>"+melody.map(n=>Math.round(n)).join(" - ");
+}
+
+function playNote(freq){
+
+    const osc=audioCtx.createOscillator();
+    const gain=audioCtx.createGain();
+
+    osc.frequency.value=freq;
+    osc.type="sine";
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    gain.gain.setValueAtTime(0.3,audioCtx.currentTime);
+
+    osc.start();
+    osc.stop(audioCtx.currentTime+0.5);
+}
+
+async function playMelody(){
+
+    if(melody.length===0){
+        alert("Generate melody first!");
+        return;
+    }
+
+    for(let note of melody){
+
+        const osc=audioCtx.createOscillator();
+        const gain=audioCtx.createGain();
+
+        osc.frequency.value=note;
+        osc.type="triangle";
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        gain.gain.setValueAtTime(0.3,audioCtx.currentTime);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime+0.4);
+
+        drawVisualizer();
+
+        await new Promise(r=>setTimeout(r,450));
+    }
+}
+
+const canvas=document.getElementById("visualizer");
+const ctx=canvas.getContext("2d");
+
+canvas.width=800;
+canvas.height=180;
+
+function drawVisualizer(){
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    for(let i=0;i<60;i++){
+
+        const h=Math.random()*150;
+
+        ctx.fillStyle=`hsl(${Math.random()*360},100%,50%)`;
+
+        ctx.fillRect(
+            i*13,
+            canvas.height-h,
+            10,
+            h
+        );
+    }
+}
+
+setInterval(drawVisualizer,200);
+</script>
+
+</body>
+</html>
